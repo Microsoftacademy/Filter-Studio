@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Filter Studio</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f0f2f5;
+            font-family: sans-serif;
+            margin: 0;
+        }
+
+        .container {
+            display: flex;
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+            width: 800px;
+        }
+
+        .image-editor {
+            flex: 3;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #e9ecef;
+        }
+
+        .image-editor img {
+            max-width: 100%;
+            max-height: 400px;
+            object-fit: contain;
+        }
+
+        .controls {
+            flex: 2;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+
+        .filter {
+            margin-bottom: 20px;
+        }
+
+        .filter label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .filter input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .buttons {
+            margin-top: 20px;
+        }
+
+        .buttons button {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .upload-btn {
+            background-color: #28a745;
+            color: #fff;
+        }
+
+        .reset-btn {
+            background-color: #6c757d;
+            color: #fff;
+        }
+        
+        .save-btn {
+            background-color: #007bff;
+            color: #fff;
+        }
+
+        #upload-input {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="image-editor">
+            <img id="image-preview" src="" alt="Image Preview">
+        </div>
+        <div class="controls">
+            <div class="filter">
+                <label for="brightness">Brightness</label>
+                <input type="range" id="brightness" min="0" max="200" value="100">
+            </div>
+            <div class="filter">
+                <label for="contrast">Contrast</label>
+                <input type="range" id="contrast" min="0" max="200" value="100">
+            </div>
+            <div class="filter">
+                <label for="saturation">Saturation</label>
+                <input type="range" id="saturation" min="0" max="200" value="100">
+            </div>
+            <div class="filter">
+                <label for="blur">Blur</label>
+                <input type="range" id="blur" min="0" max="10" value="0" step="0.1">
+            </div>
+            <div class="buttons">
+                <input type="file" id="upload-input" accept="image/*">
+                <button class="upload-btn" onclick="document.getElementById('upload-input').click()">Upload Image</button>
+                <button class="reset-btn">Reset</button>
+                <button class="save-btn">Save Image</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const imagePreview = document.getElementById('image-preview');
+        const uploadInput = document.getElementById('upload-input');
+        
+        const brightnessSlider = document.getElementById('brightness');
+        const contrastSlider = document.getElementById('contrast');
+        const saturationSlider = document.getElementById('saturation');
+        const blurSlider = document.getElementById('blur');
+
+        const resetButton = document.querySelector('.reset-btn');
+        const saveButton = document.querySelector('.save-btn');
+
+        let imageUploaded = false;
+
+        const filters = {
+            brightness: 100,
+            contrast: 100,
+            saturation: 100,
+            blur: 0
+        };
+
+        uploadInput.addEventListener('change', () => {
+            const file = uploadInput.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreview.src = e.target.result;
+                    imageUploaded = true;
+                    resetFilters();
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function applyFilters() {
+            if (imageUploaded) {
+                imagePreview.style.filter = `brightness(${filters.brightness}%) contrast(${filters.contrast}%) saturate(${filters.saturation}%) blur(${filters.blur}px)`;
+            }
+        }
+
+        function resetFilters() {
+            filters.brightness = 100;
+            filters.contrast = 100;
+            filters.saturation = 100;
+            filters.blur = 0;
+
+            brightnessSlider.value = 100;
+            contrastSlider.value = 100;
+            saturationSlider.value = 100;
+            blurSlider.value = 0;
+
+            applyFilters();
+        }
+
+        brightnessSlider.addEventListener('input', (e) => {
+            filters.brightness = e.target.value;
+            applyFilters();
+        });
+
+        contrastSlider.addEventListener('input', (e) => {
+            filters.contrast = e.target.value;
+            applyFilters();
+        });
+
+        saturationSlider.addEventListener('input', (e) => {
+            filters.saturation = e.target.value;
+            applyFilters();
+        });
+
+        blurSlider.addEventListener('input', (e) => {
+            filters.blur = e.target.value;
+            applyFilters();
+        });
+
+        resetButton.addEventListener('click', resetFilters);
+
+        saveButton.addEventListener('click', () => {
+            if (imageUploaded) {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                const img = new Image();
+                img.src = imagePreview.src;
+                
+                img.onload = () => {
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    ctx.filter = `brightness(${filters.brightness}%) contrast(${filters.contrast}%) saturate(${filters.saturation}%) blur(${filters.blur}px)`;
+                    ctx.drawImage(img, 0, 0);
+
+                    const link = document.createElement('a');
+                    link.download = 'edited-image.png';
+                    link.href = canvas.toDataURL();
+                    link.click();
+                }
+            } else {
+                alert('Please upload an image first.');
+            }
+        });
+    </script>
+
+</body>
+</html>
